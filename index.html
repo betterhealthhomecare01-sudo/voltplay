@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VoltPlay — Instant Games</title>
+  <style>
+    :root {
+      --bg: #070b14;
+      --panel: #111827;
+      --card: #162033;
+      --border: #26344f;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --cyan: #22d3ee;
+      --indigo: #818cf8;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+    }
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 20px;
+      background: rgba(7, 11, 20, 0.9);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 800;
+      font-size: 20px;
+      letter-spacing: 0.3px;
+    }
+    .brand .bolt {
+      display: grid;
+      place-items: center;
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, var(--cyan), var(--indigo));
+      color: #050811;
+      font-size: 18px;
+    }
+    .controls { display: flex; gap: 10px; flex-wrap: wrap; }
+    input, select {
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--panel);
+      color: var(--text);
+      outline: none;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 16px;
+      padding: 20px;
+      max-width: 1100px;
+      margin: 0 auto;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      overflow: hidden;
+      cursor: pointer;
+      transition: transform 0.16s ease, border-color 0.16s ease;
+    }
+    .card:hover {
+      transform: translateY(-4px);
+      border-color: var(--cyan);
+    }
+    .thumb {
+      height: 135px;
+      display: grid;
+      place-items: center;
+      font-size: 46px;
+      background: radial-gradient(circle at top left, rgba(34,211,238,0.22), rgba(129,140,248,0.16) 60%, var(--panel));
+    }
+    .meta { padding: 12px 14px; }
+    .title { font-weight: 700; font-size: 16px; }
+    .tag {
+      display: inline-block;
+      margin-top: 6px;
+      font-size: 12px;
+      color: var(--cyan);
+      background: rgba(34, 211, 238, 0.12);
+      padding: 3px 8px;
+      border-radius: 999px;
+    }
+    #player {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      background: rgba(2, 6, 23, 0.96);
+      flex-direction: column;
+    }
+    #topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 14px 20px;
+      background: var(--panel);
+      border-bottom: 1px solid var(--border);
+    }
+    button {
+      padding: 8px 14px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--text);
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button.primary {
+      background: linear-gradient(135deg, var(--cyan), var(--indigo));
+      color: #050811;
+      border: none;
+    }
+    #stage {
+      flex: 1;
+      display: grid;
+      place-items: center;
+      padding: 20px;
+    }
+    .game-box {
+      width: 100%;
+      max-width: 420px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 20px;
+      text-align: center;
+    }
+    .ttt-board {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin: 16px 0;
+    }
+    .ttt-cell {
+      aspect-ratio: 1;
+      font-size: 36px;
+      font-weight: 800;
+      border-radius: 12px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      color: var(--text);
+      cursor: pointer;
+    }
+    .slide-board {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin: 16px 0;
+    }
+    .tile {
+      aspect-ratio: 1;
+      display: grid;
+      place-items: center;
+      font-size: 26px;
+      font-weight: 800;
+      border-radius: 12px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      cursor: pointer;
+      user-select: none;
+    }
+    .tile.empty {
+      background: transparent;
+      border-style: dashed;
+      cursor: default;
+    }
+    .row { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
+    .status { color: var(--muted); margin-bottom: 10px; min-height: 22px; }
+    .rules {
+      text-align: left;
+      font-size: 13px;
+      color: var(--muted);
+      background: #0b1220;
+      padding: 12px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+    }
+    .rules ul { margin: 6px 0 0 18px; padding: 0; line-height: 1.5; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand"><span class="bolt">⚡</span> VoltPlay</div>
+    <div class="controls">
+      <input id="search" placeholder="Search games..." />
+      <select id="category">
+        <option value="all">All Games</option>
+        <option value="arcade">Arcade</option>
+        <option value="puzzle">Puzzle</option>
+      </select>
+    </div>
+  </header>
+
+  <main class="grid" id="grid"></main>
+
+  <div id="player">
+    <div id="topbar">
+      <strong id="gameTitle">Game</strong>
+      <button id="closeBtn">✕ Exit</button>
+    </div>
+    <div id="stage"></div>
+  </div>
+
+  <script>
+    const GAMES = [
+      { id: "ttt", title: "Tic-Tac-Toe", cat: "arcade", icon: "❌⭕" },
+      { id: "puzzle", title: "Slide Puzzle", cat: "puzzle", icon: "🧩" }
+    ];
+
+    const grid = document.getElementById("grid");
+    const search = document.getElementById("search");
+    const category = document.getElementById("category");
+    const player = document.getElementById("player");
+    const stage = document.getElementById("stage");
+    const gameTitle = document.getElementById("gameTitle");
+
+    function renderCards() {
+      const q = search.value.trim().toLowerCase();
+      const c = category.value;
+      grid.innerHTML = "";
+      GAMES
+        .filter(g => (c === "all" || g.cat === c) && g.title.toLowerCase().includes(q))
+        .forEach(g => {
+          const card = document.createElement("div");
+          card.className = "card";
+          card.innerHTML = `<div class="thumb">${g.icon}</div><div class="meta"><div class="title">${g.title}</div><span class="tag">${g.cat}</span></div>`;
+          card.onclick = () => openGame(g);
+          grid.appendChild(card);
+        });
+    }
+
+    function openGame(g) {
+      gameTitle.textContent = g.title;
+      player.style.display = "flex";
+      if (g.id === "ttt") mountTicTacToe(stage);
+      if (g.id === "puzzle") mountSlidePuzzle(stage);
+    }
+
+    function mountTicTacToe(target) {
+      target.innerHTML = `
+        <div class="game-box">
+          <div class="status" id="tttStatus">Aapki baari (X)</div>
+          <div class="ttt-board" id="tttBoard"></div>
+          <div class="row" style="margin-bottom: 12px;">
+            <button id="tttMode">Mode: Smart Bot</button>
+            <button class="primary" id="tttReset">Restart</button>
+          </div>
+          <div class="rules">
+            <strong style="color: var(--text);">How to Play:</strong>
+            <ul>
+              <li>Khali box par click karke <b>X</b> ya <b>O</b> rakhein.</li>
+              <li><b>Smart Bot</b> aapki 2-in-a-row line block karega aur jeetne ki koshish karega.</li>
+              <li>3 lagatar (row, column ya diagonal) banane wala jeetega.</li>
+            </ul>
+          </div>
+        </div>
+      `;
+
+      let board = Array(9).fill(null);
+      let turn = "X";
+      let mode = "smart";
+      let locked = false;
+      const wins = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+
+      function getWinLine(b) {
+        for (const line of wins) {
+          const [a,c,d] = line;
+          if (b[a] && b[a] === b[c] && b[a] === b[d]) return line;
+        }
+        return null;
+      }
+
+      function minimax(b, isMax, depth) {
+        const winLine = getWinLine(b);
+        if (winLine) {
+          const winner = b[winLine[0]];
+          return winner === "O" ? 10 - depth : depth - 10;
+        }
+        if (b.every(Boolean)) return 0;
+
+        if (isMax) {
+          let best = -Infinity;
+          for (let i = 0; i < 9; i++) {
+            if (!b[i]) {
+              b[i] = "O";
+              best = Math.max(best, minimax(b, false, depth + 1));
+              b[i] = null;
+            }
+          }
+          return best;
+        } else {
+          let best = Infinity;
+          for (let i = 0; i < 9; i++) {
+            if (!b[i]) {
+              b[i] = "X";
+              best = Math.min(best, minimax(b, true, depth + 1));
+              b[i] = null;
+            }
+          }
+          return best;
+        }
+      }
+
+      function getBotMove(b) {
+        const empty = b.map((v, i) => v ? null : i).filter(v => v !== null);
+        if (!empty.length) return null;
+
+        if (mode === "easy") {
+          return empty[Math.floor(Math.random() * empty.length)];
+        }
+
+        let bestScore = -Infinity;
+        let bestMove = empty[0];
+        for (const i of empty) {
+          b[i] = "O";
+          const score = minimax(b, false, 0);
+          b[i] = null;
+          if (score > bestScore) {
+            bestScore = score;
+            bestMove = i;
+          }
+        }
+        return bestMove;
+      }
+
+      function modeLabel() {
+        if (mode === "smart") return "Mode: Smart Bot";
+        if (mode === "easy") return "Mode: Easy Bot";
+        return "Mode: 2 Players";
+      }
+
+      function render() {
+        const winLine = getWinLine(board);
+        const winner = winLine ? board[winLine[0]] : (board.every(Boolean) ? "DRAW" : null);
+        target.querySelector("#tttStatus").textContent =
+          winner === "DRAW" ? "Draw match! Restart karein."
+          : winner ? `${winner} Jeet gaya!`
+          : mode === "pvp" ? `Turn: ${turn}`
+          : (turn === "X" ? "Aapki baari (X)" : "Bot block/move soch raha hai (O)...");
+        target.querySelector("#tttMode").textContent = modeLabel();
+
+        const boardEl = target.querySelector("#tttBoard");
+        boardEl.innerHTML = board.map((v, i) => {
+          const isWin = winLine && winLine.includes(i);
+          return `<button class="ttt-cell" data-i="${i}" style="${isWin ? "border-color:#22d3ee;background:#16324a;" : ""}">${v || ""}</button>`;
+        }).join("");
+
+        boardEl.querySelectorAll(".ttt-cell").forEach(btn => {
+          btn.onclick = () => {
+            const i = Number(btn.dataset.i);
+            if (locked || winner || board[i]) return;
+            board[i] = turn;
+            if (getWinLine(board) || board.every(Boolean)) { render(); return; }
+
+            if (mode === "pvp") {
+              turn = turn === "X" ? "O" : "X";
+              render();
+            } else {
+              turn = "O";
+              locked = true;
+              render();
+              setTimeout(() => {
+                const move = getBotMove(board);
+                if (move !== null) board[move] = "O";
+                turn = "X";
+                locked = false;
+                render();
+              }, 280);
+            }
+          };
+        });
+      }
+
+      const reset = () => { board = Array(9).fill(null); turn = "X"; locked = false; render(); };
+      target.querySelector("#tttMode").onclick = () => {
+        mode = mode === "smart" ? "easy" : mode === "easy" ? "pvp" : "smart";
+        reset();
+      };
+      target.querySelector("#tttReset").onclick = reset;
+      render();
+    }
+
+    function mountSlidePuzzle(target) {
+      let tiles = [1,2,3,4,5,6,7,8,0];
+      let moves = 0;
+
+      function shuffle() {
+        for (let k = 0; k < 120; k++) {
+          const empty = tiles.indexOf(0);
+          const r = Math.floor(empty / 3), c = empty % 3;
+          const neighbors = [];
+          if (r > 0) neighbors.push(empty - 3);
+          if (r < 2) neighbors.push(empty + 3);
+          if (c > 0) neighbors.push(empty - 1);
+          if (c < 2) neighbors.push(empty + 1);
+          const pick = neighbors[Math.floor(Math.random() * neighbors.length)];
+          [tiles[empty], tiles[pick]] = [tiles[pick], tiles[empty]];
+        }
+        moves = 0;
+        draw();
+      }
+
+      function isSolved() {
+        return [1,2,3,4,5,6,7,8,0].every((v,i) => tiles[i] === v);
+      }
+
+      function draw() {
+        target.innerHTML = `
+          <div class="game-box">
+            <div class="status">${isSolved() && moves > 0 ? `Solved in ${moves} moves!` : `Moves: ${moves}`}</div>
+            <div class="slide-board">
+              ${tiles.map((v,i) => `<div class="tile ${v === 0 ? "empty" : ""}" data-i="${i}">${v || ""}</div>`).join("")}
+            </div>
+            <button class="primary" id="shuffleBtn">Shuffle</button>
+          </div>
+        `;
+        target.querySelectorAll(".tile").forEach(el => {
+          el.onclick = () => {
+            const i = Number(el.dataset.i);
+            const empty = tiles.indexOf(0);
+            const valid = Math.abs(Math.floor(i/3) - Math.floor(empty/3)) + Math.abs((i%3) - (empty%3)) === 1;
+            if (!valid) return;
+            [tiles[i], tiles[empty]] = [tiles[empty], tiles[i]];
+            moves++;
+            draw();
+          };
+        });
+        target.querySelector("#shuffleBtn").onclick = shuffle;
+      }
+      shuffle();
+    }
+
+    document.getElementById("closeBtn").onclick = () => {
+      player.style.display = "none";
+      stage.innerHTML = "";
+    };
+    search.oninput = renderCards;
+    category.onchange = renderCards;
+    renderCards();
+  </script>
+</body>
+</html>
